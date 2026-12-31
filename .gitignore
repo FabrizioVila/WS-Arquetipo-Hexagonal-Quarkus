@@ -35,7 +35,8 @@ bin/
 *.ipr
 *.iml
 *.iws
-out/
+# Solo en la raíz: "out" también es un paquete de la arquitectura hexagonal
+/out/
 
 # NetBeans
 nb-configuration.xml

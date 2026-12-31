@@ -1,5 +1,5 @@
 *
-!target/*-runner
-!target/*-runner.jar
-!target/lib/*
-!target/quarkus-app/*
+!boot/target/*-runner
+!boot/target/*-runner.jar
+!boot/target/lib/*
+!boot/target/quarkus-app/*

@@ -93,9 +93,9 @@ nueva. Alternativa descartada: `merge` de una entidad separada, que cambia el me
 
 ### 5. Contratos OpenAPI
 
-Los YAML pasan a `adapter-in-rest/src/main/openapi`, fuera de `resources`, y el generador los lee de ahí. `boot` los
-declara como recurso Maven con destino `openapi`. Así hay una sola fuente y una sola copia en el classpath, siempre
-en las clases de la aplicación.
+Los YAML pasan a `adapter-in-rest/src/main/contratos/openapi`, fuera de `resources`, y el generador los lee de ahí.
+`boot` declara `contratos` como recurso Maven. Así hay una sola fuente y una sola copia en el classpath, siempre en las
+clases de la aplicación. La carpeta `openapi` va en el origen porque `quarkus:dev` ignora `targetPath` al recargar.
 
 Alternativas descartadas:
 
@@ -111,11 +111,14 @@ El dashboard va en `boot`. Ninguna extensión lo lee: se copia a mano a `infra-d
 - El padre centraliza versiones y configuración en `dependencyManagement` y `pluginManagement`, sin una sección
   `dependencies` propia.
 - Las rutas a `config/format` usan `${maven.multiModuleProjectDirectory}`.
-- MapStruct se configura solo en los dos adaptadores, y su procesador, solo en `annotationProcessorPaths`.
+- MapStruct se configura en los dos adaptadores, y su procesador, solo en `annotationProcessorPaths`. `boot` repite esa
+  configuración y declara Lombok, porque `quarkus:dev` recompila con ellas los cambios de todos los módulos.
 - La regla del 80 % se declara en `application`, donde la cumplen las pruebas unitarias. `boot` genera el informe
   conjunto con `report-aggregate`. Una regla de JaCoCo que no encuentra paquetes pasa sin avisar, así que hay que
   comprobar que evalúa `application.service`.
-- `boot` configura `workingDir` en la raíz para que dev siga leyendo el `.env` actual.
+- `boot` declara también `domain` y `application`, porque el informe conjunto solo recorre dependencias directas.
+- `boot` configura `workingDir` en la raíz para que dev siga leyendo el `.env` actual. El comando pasa a ser
+  `mvnw test-compile quarkus:dev`: con `compile`, Maven no puede resolver los `test-jar` de los módulos.
 
 ### 7. Pruebas
 
@@ -141,7 +144,7 @@ El dashboard va en `boot`. Ninguna extensión lo lee: se copia a mano a `infra-d
 
 | Regla actual | Cambio | Justificación |
 |---|---|---|
-| Contratos en `src/main/resources/openapi/` | `adapter-in-rest/src/main/openapi/` | Quarkus no lista directorios dentro de un JAR |
+| Contratos en `src/main/resources/openapi/` | `adapter-in-rest/src/main/contratos/openapi/` | Quarkus no lista directorios dentro de un JAR |
 | Árbol de paquetes único | Árbol por módulo | Evita paquetes repartidos y refleja los límites |
 | Dirección `resource → service → repository` | Adaptadores → `application` → `domain` | Invierte la dependencia de la persistencia |
 | Clases CDI concretas por defecto | Puertos de entrada y salida como interfaces | Son el límite entre módulos |
