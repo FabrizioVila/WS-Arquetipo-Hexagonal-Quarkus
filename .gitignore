@@ -1,0 +1,84 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+.flattened-pom.xml
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Quarkus
+/.quarkus/cli/plugins/
+
+# Java
+*.class
+hs_err_pid*
+replay_pid*
+*.hprof
+*.jfr
+
+# Logs
+*.log
+logs/
+
+# Eclipse
+.project
+.classpath
+.settings/
+bin/
+
+# IntelliJ
+.idea/
+*.ipr
+*.iml
+*.iws
+out/
+
+# NetBeans
+nb-configuration.xml
+
+# Visual Studio Code
+.vscode/
+.factorypath
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Vim
+*.swp
+*.swo
+
+# Patch
+*.orig
+*.rej
+
+# Local environment (la plantilla .env.example sí se versiona)
+.env
+.env.*
+!.env.example
+
+# TLS certificates, keys and keystores
+.certs/
+*.key
+*.jks
+*.p12
+*.pfx
+
+# Docker Compose local overrides
+compose.override.yaml
+compose.override.yml
+docker-compose.override.yml
+
+# Claude Code (configuración personal)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Arranque local con rutas propias del equipo
+/dev-local.cmd

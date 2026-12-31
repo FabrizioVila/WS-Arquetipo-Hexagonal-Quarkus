@@ -1,0 +1,29 @@
+# La aplicación en contenedor, sobre los servicios compartidos de infra-dev, que deben estar encendidos.
+# Antes de levantarlo: ./mvnw package. El puerto publicado se cambia con APP_PORT.
+name: mvc-persona-service
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: src/main/docker/Dockerfile.jvm
+    environment:
+      DB_URL: jdbc:mariadb://infra-mariadb:3306/mvcbase
+      DB_USERNAME: mvcbase
+      DB_PASSWORD: ${DB_PASSWORD}
+      OTLP_ENDPOINT: http://infra-lgtm:4318
+      TRACES_SAMPLER_RATIO: "1.0"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8090}:8080"
+    networks: [infra-dev]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/q/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    mem_limit: 512m
+
+networks:
+  infra-dev:
+    external: true # la crea infra-dev
