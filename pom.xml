@@ -4,7 +4,15 @@
     <groupId>com.empresa</groupId>
     <artifactId>mvc-persona-service</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <packaging>quarkus</packaging>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>domain</module>
+        <module>application</module>
+        <module>adapter-in-rest</module>
+        <module>adapter-out-mariadb</module>
+        <module>boot</module>
+    </modules>
 
     <properties>
         <!-- Único lugar donde se define el paquete base fuera del código -->
@@ -31,6 +39,9 @@
         <compiler-plugin.version>3.16.0</compiler-plugin.version>
         <enforcer-plugin.version>3.8.0</enforcer-plugin.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <!-- La misma versión de Jandex que gestiona el BOM de Quarkus -->
+        <jandex.version>3.6.1</jandex.version>
+        <jar-plugin.version>3.5.1</jar-plugin.version>
         <openapi-generator.version>7.29.0</openapi-generator.version>
         <spotless-plugin.version>3.12.0</spotless-plugin.version>
         <surefire-plugin.version>3.5.6</surefire-plugin.version>
@@ -45,356 +56,270 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+
+            <!-- Módulos -->
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>mvc-persona-service-domain</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>mvc-persona-service-application</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>mvc-persona-service-adapter-in-rest</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>mvc-persona-service-adapter-out-mariadb</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <!-- Datos de prueba compartidos -->
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>mvc-persona-service-application</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>mvc-persona-service-adapter-out-mariadb</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+                <scope>test</scope>
+            </dependency>
+
+            <!-- Versiones que no gestiona el BOM -->
+            <dependency>
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok</artifactId>
+                <version>${lombok.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.mapstruct</groupId>
+                <artifactId>mapstruct</artifactId>
+                <version>${mapstruct.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.assertj</groupId>
+                <artifactId>assertj-core</artifactId>
+                <version>${assertj.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit</artifactId>
+                <version>${archunit.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${json-schema-validator.version}</version>
+                <scope>test</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
-    <dependencies>
-        <!-- API -->
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-arc</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-rest-jackson</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-hibernate-validator</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-smallrye-openapi</artifactId>
-        </dependency>
-
-        <!-- Persistencia -->
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-hibernate-orm-panache</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-jdbc-mariadb</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-flyway</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-mysql</artifactId>
-        </dependency>
-
-        <!-- Observabilidad -->
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-smallrye-health</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-opentelemetry</artifactId>
-        </dependency>
-
-        <!-- Generación de código -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>${lombok.version}</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.mapstruct</groupId>
-            <artifactId>mapstruct</artifactId>
-            <version>${mapstruct.version}</version>
-        </dependency>
-
-        <!-- Tests -->
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-junit</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-junit-mockito</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-jacoco</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.rest-assured</groupId>
-            <artifactId>rest-assured</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.assertj</groupId>
-            <artifactId>assertj-core</artifactId>
-            <version>${assertj.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.tngtech.archunit</groupId>
-            <artifactId>archunit</artifactId>
-            <version>${archunit.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <!-- Comprueban que ejemplos y respuestas cumplen el contrato -->
-        <dependency>
-            <groupId>com.networknt</groupId>
-            <artifactId>json-schema-validator</artifactId>
-            <version>${json-schema-validator.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>tools.jackson.dataformat</groupId>
-            <artifactId>jackson-dataformat-yaml</artifactId>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
-
     <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>${quarkus.platform.group-id}</groupId>
+                    <artifactId>quarkus-maven-plugin</artifactId>
+                    <version>${quarkus.platform.version}</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>${enforcer-plugin.version}</version>
+                    <executions>
+                        <execution>
+                            <id>versiones-minimas</id>
+                            <goals>
+                                <goal>enforce</goal>
+                            </goals>
+                            <configuration>
+                                <rules>
+                                    <requireJavaVersion>
+                                        <version>[25,26)</version>
+                                        <message>Se requiere Java 25. Revise JAVA_HOME.</message>
+                                    </requireJavaVersion>
+                                    <requireMavenVersion>
+                                        <version>[${maven.minima.version},)</version>
+                                        <message>Quarkus 4 requiere Maven ${maven.minima.version} o superior. Use ./mvnw.</message>
+                                    </requireMavenVersion>
+                                </rules>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>com.diffplug.spotless</groupId>
+                    <artifactId>spotless-maven-plugin</artifactId>
+                    <version>${spotless-plugin.version}</version>
+                    <configuration>
+                        <lineEndings>UNIX</lineEndings>
+                        <java>
+                            <includes>
+                                <include>src/main/java/**/*.java</include>
+                                <include>src/test/java/**/*.java</include>
+                            </includes>
+                            <eclipse>
+                                <version>4.40</version>
+                                <file>${maven.multiModuleProjectDirectory}/config/format/eclipse-java.xml</file>
+                            </eclipse>
+                            <trimTrailingWhitespace/>
+                            <endWithNewline/>
+                        </java>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>verificar-formato-java</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-checkstyle-plugin</artifactId>
+                    <version>${checkstyle-plugin.version}</version>
+                    <configuration>
+                        <configLocation>${maven.multiModuleProjectDirectory}/config/format/checkstyle.xml</configLocation>
+                        <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                        <excludeGeneratedSources>true</excludeGeneratedSources>
+                        <includeResources>false</includeResources>
+                        <includeTestResources>false</includeTestResources>
+                        <consoleOutput>true</consoleOutput>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>verificar-longitud-java</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.openapitools</groupId>
+                    <artifactId>openapi-generator-maven-plugin</artifactId>
+                    <version>${openapi-generator.version}</version>
+                    <!-- Configuración común a todos los contratos -->
+                    <configuration>
+                        <generatorName>jaxrs-spec</generatorName>
+                        <templateDirectory>${project.basedir}/src/main/openapi-templates</templateDirectory>
+                        <output>${project.build.directory}/generated-sources/openapi</output>
+                        <apiPackage>${paquete.base}.adapter.in.rest.api</apiPackage>
+                        <modelPackage>${paquete.base}.adapter.in.rest.dto</modelPackage>
+                        <modelNameSuffix>Dto</modelNameSuffix>
+                        <generateSupportingFiles>false</generateSupportingFiles>
+                        <!-- Los mapeadores emiten Problem Details sin anunciarlo como formato de éxito. -->
+                        <additionalProperties>
+                            <additionalProperty>successMediaType=application/json</additionalProperty>
+                        </additionalProperties>
+                        <configOptions>
+                            <dateLibrary>java8</dateLibrary>
+                            <generateJsonCreator>false</generateJsonCreator>
+                            <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                            <interfaceOnly>true</interfaceOnly>
+                            <openApiNullable>false</openApiNullable>
+                            <returnResponse>true</returnResponse>
+                            <sourceFolder>java</sourceFolder>
+                            <useBeanValidation>true</useBeanValidation>
+                            <useJakartaEe>true</useJakartaEe>
+                            <useSwaggerAnnotations>false</useSwaggerAnnotations>
+                            <useTags>true</useTags>
+                        </configOptions>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${compiler-plugin.version}</version>
+                    <configuration>
+                        <parameters>true</parameters>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                                <version>${lombok.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${surefire-plugin.version}</version>
+                    <configuration>
+                        <!-- @{argLine} lo completa JaCoCo; la opción extra permite el agente de Mockito -->
+                        <argLine>@{argLine} -XX:+EnableDynamicAgentLoading</argLine>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                    <configuration>
+                        <!-- El archivo que usa quarkus-jacoco: en boot une tests unitarios y @QuarkusTest -->
+                        <dataFile>${project.build.directory}/jacoco-quarkus.exec</dataFile>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>preparar-agente</id>
+                            <goals>
+                                <goal>prepare-agent</goal>
+                            </goals>
+                            <configuration>
+                                <exclClassLoaders>*QuarkusClassLoader</exclClassLoaders>
+                                <destFile>${project.build.directory}/jacoco-quarkus.exec</destFile>
+                                <append>true</append>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>io.smallrye</groupId>
+                    <artifactId>jandex-maven-plugin</artifactId>
+                    <version>${jandex.version}</version>
+                    <executions>
+                        <!-- Quarkus solo busca beans y entidades en los JAR que tienen índice -->
+                        <execution>
+                            <id>indice-jandex</id>
+                            <goals>
+                                <goal>jandex</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>${jar-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <!-- Comprobaciones comunes a todos los módulos -->
         <plugins>
             <plugin>
-                <groupId>${quarkus.platform.group-id}</groupId>
-                <artifactId>quarkus-maven-plugin</artifactId>
-                <version>${quarkus.platform.version}</version>
-                <extensions>true</extensions>
-            </plugin>
-            <plugin>
                 <artifactId>maven-enforcer-plugin</artifactId>
-                <version>${enforcer-plugin.version}</version>
-                <executions>
-                    <execution>
-                        <id>versiones-minimas</id>
-                        <goals>
-                            <goal>enforce</goal>
-                        </goals>
-                        <configuration>
-                            <rules>
-                                <requireJavaVersion>
-                                    <version>[25,26)</version>
-                                    <message>Se requiere Java 25. Revise JAVA_HOME.</message>
-                                </requireJavaVersion>
-                                <requireMavenVersion>
-                                    <version>[${maven.minima.version},)</version>
-                                    <message>Quarkus 4 requiere Maven ${maven.minima.version} o superior. Use ./mvnw.</message>
-                                </requireMavenVersion>
-                            </rules>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
-                <version>${spotless-plugin.version}</version>
-                <configuration>
-                    <lineEndings>UNIX</lineEndings>
-                    <java>
-                        <includes>
-                            <include>src/main/java/**/*.java</include>
-                            <include>src/test/java/**/*.java</include>
-                        </includes>
-                        <eclipse>
-                            <version>4.40</version>
-                            <file>${project.basedir}/config/format/eclipse-java.xml</file>
-                        </eclipse>
-                        <trimTrailingWhitespace/>
-                        <endWithNewline/>
-                    </java>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>verificar-formato-java</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                    </execution>
-                </executions>
             </plugin>
             <plugin>
                 <artifactId>maven-checkstyle-plugin</artifactId>
-                <version>${checkstyle-plugin.version}</version>
-                <configuration>
-                    <configLocation>${project.basedir}/config/format/checkstyle.xml</configLocation>
-                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
-                    <excludeGeneratedSources>true</excludeGeneratedSources>
-                    <includeResources>false</includeResources>
-                    <includeTestResources>false</includeTestResources>
-                    <consoleOutput>true</consoleOutput>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>verificar-longitud-java</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <groupId>org.openapitools</groupId>
-                <artifactId>openapi-generator-maven-plugin</artifactId>
-                <version>${openapi-generator.version}</version>
-                <!-- Configuración común a todos los contratos -->
-                <configuration>
-                    <generatorName>jaxrs-spec</generatorName>
-                    <templateDirectory>${project.basedir}/src/main/openapi-templates</templateDirectory>
-                    <output>${project.build.directory}/generated-sources/openapi</output>
-                    <apiPackage>${paquete.base}.resource.api</apiPackage>
-                    <modelPackage>${paquete.base}.dto</modelPackage>
-                    <modelNameSuffix>Dto</modelNameSuffix>
-                    <generateSupportingFiles>false</generateSupportingFiles>
-                    <!-- Los mapeadores emiten Problem Details sin anunciarlo como formato de éxito. -->
-                    <additionalProperties>
-                        <additionalProperty>successMediaType=application/json</additionalProperty>
-                    </additionalProperties>
-                    <configOptions>
-                        <dateLibrary>java8</dateLibrary>
-                        <generateJsonCreator>false</generateJsonCreator>
-                        <hideGenerationTimestamp>true</hideGenerationTimestamp>
-                        <interfaceOnly>true</interfaceOnly>
-                        <openApiNullable>false</openApiNullable>
-                        <returnResponse>true</returnResponse>
-                        <sourceFolder>java</sourceFolder>
-                        <useBeanValidation>true</useBeanValidation>
-                        <useJakartaEe>true</useJakartaEe>
-                        <useSwaggerAnnotations>false</useSwaggerAnnotations>
-                        <useTags>true</useTags>
-                    </configOptions>
-                </configuration>
-                <executions>
-                    <!-- Una ejecución por contrato -->
-                    <execution>
-                        <id>persona</id>
-                        <goals>
-                            <goal>generate</goal>
-                        </goals>
-                        <configuration>
-                            <inputSpec>${project.basedir}/src/main/resources/openapi/persona.yaml</inputSpec>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>${compiler-plugin.version}</version>
-                <configuration>
-                    <parameters>true</parameters>
-                    <!-- El orden importa: Lombok, binding, MapStruct -->
-                    <annotationProcessorPaths>
-                        <path>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                            <version>${lombok.version}</version>
-                        </path>
-                        <path>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok-mapstruct-binding</artifactId>
-                            <version>${lombok-mapstruct-binding.version}</version>
-                        </path>
-                        <path>
-                            <groupId>org.mapstruct</groupId>
-                            <artifactId>mapstruct-processor</artifactId>
-                            <version>${mapstruct.version}</version>
-                        </path>
-                    </annotationProcessorPaths>
-                </configuration>
-                <executions>
-                    <execution>
-                        <!-- Solo aquí: los tests no tienen mappers y avisarían de opciones sin usar -->
-                        <id>default-compile</id>
-                        <configuration>
-                            <compilerArgs>
-                                <arg>-Amapstruct.defaultComponentModel=jakarta-cdi</arg>
-                                <arg>-Amapstruct.unmappedTargetPolicy=ERROR</arg>
-                            </compilerArgs>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>${surefire-plugin.version}</version>
-                <configuration>
-                    <!-- @{argLine} lo completa JaCoCo; la opción extra permite el agente de Mockito -->
-                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading</argLine>
-                    <systemPropertyVariables>
-                        <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
-                        <maven.home>${maven.home}</maven.home>
-                        <!-- El informe combinado lo genera jacoco-maven-plugin en verify -->
-                        <quarkus.jacoco.report>false</quarkus.jacoco.report>
-                    </systemPropertyVariables>
-                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>${jacoco.version}</version>
-                <configuration>
-                    <!-- Mismo archivo que usa quarkus-jacoco: une tests unitarios y @QuarkusTest -->
-                    <dataFile>${project.build.directory}/jacoco-quarkus.exec</dataFile>
-                    <excludes>
-                        <exclude>**/resource/api/**</exclude>
-                        <exclude>**/dto/**</exclude>
-                        <exclude>**/mapper/*MapperImpl*</exclude>
-                    </excludes>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>preparar-agente</id>
-                        <goals>
-                            <goal>prepare-agent</goal>
-                        </goals>
-                        <configuration>
-                            <exclClassLoaders>*QuarkusClassLoader</exclClassLoaders>
-                            <destFile>${project.build.directory}/jacoco-quarkus.exec</destFile>
-                            <append>true</append>
-                            <!-- Los excludes generales son rutas para el informe, no nombres de clase -->
-                            <excludes combine.self="override"/>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>informe</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>report</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <id>minimo-service</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                        <configuration>
-                            <rules>
-                                <rule>
-                                    <element>PACKAGE</element>
-                                    <includes>
-                                        <include>*.service</include>
-                                    </includes>
-                                    <limits>
-                                        <limit>
-                                            <counter>LINE</counter>
-                                            <value>COVEREDRATIO</value>
-                                            <minimum>0.80</minimum>
-                                        </limit>
-                                    </limits>
-                                </rule>
-                            </rules>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
         </plugins>
     </build>

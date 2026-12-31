@@ -1,7 +1,7 @@
 # Reglas de desarrollo del arquetipo Quarkus
 
 Aplica estas reglas al mantener el arquetipo y al desarrollar servicios a partir de él. El CRUD de `Persona`
-ilustra el flujo completo. Al adoptar el arquetipo, ajusta la identidad del servicio en el POM, Quarkus,
+ilustra el flujo completo. Al adoptar el arquetipo, ajusta la identidad del servicio en los POM, Quarkus,
 Compose y la configuración de observabilidad. Actualiza el README y adapta los ejemplos al dominio del servicio.
 
 ## Git y publicación
@@ -37,18 +37,19 @@ Compose y la configuración de observabilidad. Actualiza el README y adapta los 
 
 ## Desarrollo OpenAPI First
 
-El contrato YAML en `src/main/resources/openapi/` es la fuente de verdad de la interfaz HTTP.
+El contrato YAML en `adapter-in-rest/src/main/contratos/openapi/` es la fuente de verdad de la interfaz HTTP.
+`boot` lo incluye en las clases de la aplicación, porque Quarkus no lista directorios dentro de un JAR.
 
 - Edita primero el contrato si cambian rutas, parámetros, cuerpos, esquemas o respuestas. Valídalo antes de
-  implementar y registra cada contrato nuevo en el generador del `pom.xml`.
+  implementar y registra cada contrato nuevo en el generador de `adapter-in-rest/pom.xml`.
 - Conserva los `operationId`, convenciones de ruta, códigos de estado y formatos públicos existentes.
   Revisa también los clientes generados al evaluar la compatibilidad de un cambio.
 - Describe qué obtiene el consumidor y las condiciones relevantes para usar la operación. Omite SQL,
   tablas y detalles internos. Limita las rutas y campos al alcance del requerimiento.
 - Usa `$ref` para reutilizar las respuestas genéricas `400` y `500` en `components/responses`.
   Conserva sus esquemas y ejemplos compartidos. Mantén las definiciones comunes coherentes entre contratos.
-- Implementa en `resource` las interfaces generadas en `resource.api`. Corrige el contrato o el generador
-  si necesitas cambiar los DTO de `dto` o las interfaces bajo `target/generated-sources/openapi/java`.
+- Implementa en `adapter.in.rest` las interfaces generadas en `adapter.in.rest.api`. Corrige el contrato o el
+  generador si necesitas cambiar esas interfaces o los DTO de `adapter.in.rest.dto`.
 - Antes de aplicar un cambio incompatible, identifica los consumidores afectados, documenta la migración
   y confirma el cambio con el responsable del contrato. Considera incompatible quitar o renombrar un campo,
   volverlo obligatorio, restringir valores admitidos o cambiar una respuesta que usa el consumidor.
@@ -56,44 +57,72 @@ El contrato YAML en `src/main/resources/openapi/` es la fuente de verdad de la i
 
 ## Arquitectura y código
 
-El paquete base del ejemplo es `com.empresa.mvcbase`. Organiza el código escrito a mano bajo
-`src/main/java` con esta estructura.
+El servicio sigue una arquitectura hexagonal en módulos Maven. Cada módulo declara solo las dependencias que
+necesita, de modo que el compilador protege los límites entre capas.
 
 ```text
-com.empresa.mvcbase
-├── config       Configuración de la aplicación y de la plataforma
-├── resource     Recursos REST que implementan las interfaces HTTP generadas
-├── exception    Excepciones, códigos de error y mapeo a respuestas HTTP
-├── mapper       Conversiones MapStruct entre DTO HTTP, modelos del servicio y entidades JPA
-├── model        Comandos, consultas, resultados y otros tipos del negocio
-├── entity       Entidades JPA que representan datos persistidos
-├── repository   Repositorios Panache, consultas nativas y proyecciones de persistencia
-├── service      Casos de uso, validaciones y transacciones
-└── util         Utilidades compartidas, como el escape de patrones SQL
+boot --> adapter-in-rest -----> application --> domain
+   \---> adapter-out-mariadb -----^
 ```
 
-Maven genera los paquetes del contrato HTTP bajo `target/generated-sources/openapi/java`.
+El paquete base del ejemplo es `com.empresa.mvcbase`. Cada módulo usa su propio subpaquete, y ningún paquete se reparte
+entre módulos.
 
 ```text
-com.empresa.mvcbase
-├── dto          DTO HTTP de entrada y salida
-└── resource
-    └── api      Interfaces REST del contrato OpenAPI
+domain
+├── domain.model                    Modelo y reglas del negocio
+└── domain.exception                Excepción y códigos de los errores de negocio
+application
+├── application.port.in             Operaciones que ofrece la aplicación
+├── application.port.out            Operaciones que necesita de la persistencia
+├── application.model               Comandos, consultas y resultados
+├── application.service             Casos de uso, validaciones y transacciones
+└── application.exception           Fallos técnicos que declaran los puertos
+adapter-in-rest
+├── adapter.in.rest                 Recursos REST que implementan las interfaces HTTP generadas
+├── adapter.in.rest.mapper          Conversiones MapStruct entre DTO HTTP y modelos de la aplicación
+├── adapter.in.rest.exception       Códigos de error de HTTP y conversión de excepciones en respuestas
+├── adapter.in.rest.config          Configuración de Jackson y contexto de los logs
+└── adapter.in.rest.util            Utilidades del adaptador
+adapter-out-mariadb
+├── adapter.out.mariadb             Adaptadores que implementan los puertos de salida
+├── adapter.out.mariadb.entity      Entidades JPA que representan datos persistidos
+├── adapter.out.mariadb.repository  Repositorios Panache, consultas nativas y proyecciones de persistencia
+├── adapter.out.mariadb.mapper      Conversiones MapStruct entre entidades y modelo de dominio
+└── adapter.out.mariadb.util        Utilidades como el escape de patrones SQL
+boot
+└── boot.config                     Configuración de la plataforma
 ```
 
-Conserva la dirección `resource → service → repository`.
+Maven genera los paquetes del contrato HTTP bajo `adapter-in-rest/target/generated-sources/openapi/java`.
 
-- `resource` adapta la solicitud y la respuesta HTTP. Usa los mapeadores MapStruct de `mapper` para convertir
-  entre DTO HTTP y modelos del servicio. Mantén las entidades y las consultas de persistencia fuera del recurso.
-- `service` concentra reglas de negocio, validaciones que también aplican a llamadas directas y límites
-  transaccionales. Usa clases CDI concretas por defecto, con inyección por constructor. Define una interfaz
-  cuando el contrato deba admitir implementaciones intercambiables. Mantén los tipos HTTP fuera de sus firmas.
-- En `repository`, usa `PanacheRepository<Entidad>` para IDs `Long` y
-  `PanacheRepositoryBase<Entidad, TipoId>` para otros tipos de ID. Usa `getEntityManager()` para las
-  consultas nativas que requieran acceso directo a JPA y mantenlas en el repositorio correspondiente.
+```text
+adapter-in-rest
+├── adapter.in.rest.dto             DTO HTTP de entrada y salida
+└── adapter.in.rest.api             Interfaces REST del contrato OpenAPI
+```
+
+Conserva la dirección de las dependencias: los adaptadores dependen de `application`, y `application`, de `domain`.
+Un adaptador no conoce a otro.
+
+- `domain` contiene el modelo y sus reglas, sin frameworks. Solo admite Lombok, que no llega al ejecutable.
+- `application` concentra reglas de negocio, validaciones que también aplican a llamadas directas y límites
+  transaccionales. Define como interfaces los puertos de entrada y de salida, que son el límite entre módulos, con
+  tipos de `application` y `domain` en sus firmas. Implementa los puertos de entrada en `service`, con clases CDI
+  e inyección por constructor. Mantén los tipos HTTP y JPA fuera de este módulo.
+- `adapter-in-rest` adapta la solicitud y la respuesta HTTP y usa los puertos de entrada. Usa los mapeadores MapStruct
+  de `mapper` para convertir entre DTO HTTP y modelos de la aplicación.
+- `adapter-out-mariadb` implementa los puertos de salida y convierte entre entidades y modelo de dominio. En
+  `repository`, usa `PanacheRepository<Entidad>` para IDs `Long` y `PanacheRepositoryBase<Entidad, TipoId>` para
+  otros tipos de ID. Usa `getEntityManager()` para las consultas nativas que requieran acceso directo a JPA y
+  mantenlas en el repositorio correspondiente.
+- `boot` une los módulos y contiene lo que solo existe al ejecutar: configuración, observabilidad y empaquetado.
 - Abre las transacciones en `service` y agrupa en una misma transacción las operaciones que deban ser atómicas.
-- Usa los códigos y mapeadores de `exception` para representar errores públicos de manera consistente.
-  Mantén los detalles de persistencia y las excepciones internas fuera de las respuestas.
+- Representa los errores públicos con el catálogo de su capa. Un error de negocio va en `CodigoError`, de `domain`, y
+  uno propio de HTTP, en `CodigoErrorHttp`, de `adapter-in-rest`. No repitas un código entre ambos.
+- Traduce las excepciones de persistencia en su adaptador: a `NegocioException` si corresponden a una regla de
+  negocio y a `ErrorPersistenciaException` en cualquier otro caso. Conviértelas en respuestas HTTP con los mapeadores
+  de `adapter.in.rest.exception`. Mantén los detalles de persistencia y las excepciones internas fuera de ellas.
 - Respeta `.editorconfig`. Usa UTF-8, LF, cuatro espacios en Java, dos en YAML y JSON y hasta 120 columnas.
   Para Java, aplica el formato con Spotless. Maven comprueba el formato y la longitud de línea en `verify`.
   Gestiona las versiones de las extensiones Quarkus mediante el BOM del proyecto.
@@ -105,6 +134,7 @@ Usa verbos del negocio en español para los métodos, comandos y consultas.
 
 | Tipo | Patrón | Ejemplo |
 |---|---|---|
+| Modelo de dominio | `<Entidad>` | `Persona` |
 | Entrada de escritura | `<Verbo><Entidad>Command` | `RegistrarPersonaCommand`, `ActualizarPersonaCommand` |
 | Entrada de consulta | `<Verbo><Objeto>Query` | `ListarPersonasQuery`, `BuscarPersonaPorDocumentoQuery` |
 | Salida del servicio | `<Entidad>Dto` o `<Entidad><Vista>Dto` | `PersonaDto`, `PersonaResumenDto` |
@@ -116,18 +146,21 @@ Usa verbos del negocio en español para los métodos, comandos y consultas.
   si la operación devuelve una colección. Para obtener o eliminar por identificador, usa un argumento simple.
 - Usa el nombre corto para el resultado habitual del servicio y añade la vista cuando cambie su contenido.
 - Usa una proyección cuando el repositorio mapee las columnas de una consulta SQL nativa.
-- Usa `record` para los tipos que solo transportan valores. Ubica los comandos, consultas y resultados en `model`,
-  y las proyecciones SQL en `repository`. Usa los mapeadores para convertir los tipos HTTP generados y los del servicio.
+- Usa `record` para los tipos que solo transportan valores. Ubica el modelo de dominio en `domain.model`, los comandos,
+  consultas y resultados en `application.model`, y las proyecciones SQL en `adapter.out.mariadb.repository`. Usa los
+  mapeadores para convertir los tipos HTTP generados y los del servicio.
 
 ## Persistencia y migraciones
 
-- Crea migraciones Flyway nuevas en `src/main/resources/db/migration` con el formato
+- Crea migraciones Flyway nuevas en `adapter-out-mariadb/src/main/resources/db/migration` con el formato
   `V<n>__descripcion.sql`. Conserva el contenido y el orden de las migraciones ya aplicadas.
 - Mantén Hibernate en modo de validación de esquema y guarda los datos de ejemplo en `db/dev`.
 - Verifica las migraciones en MariaDB tanto sobre una base vacía como sobre el esquema anterior cuando
   haya datos que conservar. Para cambios destructivos, acuerda el plan de migración antes de ejecutarlos.
 - Usa consultas parametrizadas. Respalda las invariantes que deban sobrevivir a escrituras concurrentes
   con restricciones de base de datos y conserva el control de versión en las actualizaciones que lo requieran.
+- En una actualización, modifica la entidad ya leída en la transacción del servicio, sin `merge`, para que Hibernate
+  compare la versión que se leyó al principio.
 - Cuando agregues paginación, usa un orden estable y aplica los mismos filtros a la consulta y al conteo.
 
 ## Configuración y observabilidad
@@ -148,12 +181,12 @@ Usa verbos del negocio en español para los métodos, comandos y consultas.
   con `.\mvnw.cmd spotless:check checkstyle:check`. Corrige las líneas de más de 120 columnas que queden
   tras el formateo. Ambos controles se ejecutan en la fase `verify` sobre producción y pruebas.
 - Usa JUnit y Mockito para reglas de negocio. Usa `@QuarkusTest`, REST Assured y MariaDB con Dev Services
-  para verificar HTTP y persistencia. Nombra las clases con sufijo `Test` y los métodos en español,
+  para verificar HTTP y persistencia, siempre en `boot`, que reúne todos los módulos. Nombra las clases con sufijo `Test` y los métodos en español,
   como `obtener_personaInexistente_devuelve404`.
 - Mantén `ArquitecturaTest` y `ContratoOpenApiTest` como comprobaciones de capas y contratos. Para un cambio
   funcional, cubre el caso principal y los errores o regresiones que correspondan al cambio.
 - Antes de integrar cambios de código, API, migraciones o compilación, ejecuta `clean verify` con el wrapper
   y Docker disponible. JaCoCo exige cobertura mínima del 80 % de líneas por paquete de servicio.
-  Consulta el informe en `target/site/jacoco`.
+  Consulta el informe conjunto en `boot/target/site/jacoco-aggregate`.
 - Para cambios únicamente documentales, valida el formato, los enlaces y las rutas. Registra en el PR
   qué verificaste y cualquier comprobación pendiente.

@@ -6,7 +6,7 @@ services:
   app:
     build:
       context: ..
-      dockerfile: src/main/docker/Dockerfile.jvm
+      dockerfile: boot/src/main/docker/Dockerfile.jvm
     environment:
       DB_URL: jdbc:mariadb://infra-mariadb:3306/mvcbase
       DB_USERNAME: mvcbase
