@@ -4,9 +4,9 @@ Durante los grupos 2 a 5 el proyecto puede no compilar entero. Cada tarea indica
 
 ## 1. Referencia
 
-- [ ] 1.1 Crear la rama `refactor/arquitectura-hexagonal-multimodulo` y ejecutar `clean verify` antes de cambiar nada.
+- [x] 1.1 Crear la rama `refactor/arquitectura-hexagonal-multimodulo` y ejecutar `clean verify` antes de cambiar nada.
   Verificar que pasa y guardar fuera del repositorio la lista de casos de prueba y la cobertura
-- [ ] 1.2 Arrancar la aplicación empaquetada y guardar `/q/openapi`, los nombres de métricas y una respuesta de cada
+- [x] 1.2 Arrancar la aplicación empaquetada y guardar `/q/openapi`, los nombres de métricas y una respuesta de cada
   error reproducible. Verificar que el contrato guardado contiene las rutas de Persona
 
 ## 2. Padre, dominio y aplicación
