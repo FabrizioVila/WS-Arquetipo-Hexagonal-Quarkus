@@ -1,9 +1,11 @@
 # mvc-persona-service
 
-Servicio base con Quarkus 4.0.2.1, Java 25 y MariaDB. El CRUD de `Persona` muestra el flujo API First, desde
-el [contrato OpenAPI](adapter-in-rest/src/main/contratos/openapi/persona.yaml) hasta la persistencia y la observabilidad.
+Servicio base con arquitectura hexagonal en módulos Maven, Quarkus 4.0.2.1, Java 25 y MariaDB. El CRUD de `Persona`
+muestra el flujo API First, desde el
+[contrato OpenAPI](adapter-in-rest/src/main/contratos/openapi/persona.yaml) hasta la persistencia y la
+observabilidad.
 
-## Módulos
+## Estructura del repositorio
 
 ```text
 boot --> adapter-in-rest -----> application --> domain
@@ -19,6 +21,20 @@ boot --> adapter-in-rest -----> application --> domain
 | `boot` | Configuración, observabilidad, empaquetado y pruebas con Quarkus |
 
 Las responsabilidades de cada paquete están en las [reglas de arquitectura](AGENTS.md#arquitectura-y-código).
+
+El [POM de la raíz](pom.xml) es el padre de los módulos y centraliza versiones y plugins. El resto de la raíz contiene
+lo que comparten.
+
+| Ruta | Contenido |
+|---|---|
+| `AGENTS.md` | Reglas de desarrollo. `CLAUDE.md` las incluye |
+| `.agents/skills` | Skills para agentes, con sus versiones en `skills-lock.json` |
+| `config/format` | Perfil de formato de Eclipse y reglas de Checkstyle |
+| `infra` | Compose de la aplicación |
+| `openspec` | Planificación de cambios con OpenSpec. Los terminados están en `changes/archive` |
+
+El motivo y las decisiones de la estructura actual están en el
+[diseño de la migración](openspec/changes/archive/2026-12-31-migrar-hexagonal-multimodulo/design.md).
 
 ## Requisitos
 
@@ -118,8 +134,10 @@ de entorno.
 
 En el perfil `test`, Quarkus Dev Services levanta MariaDB 11.8.10 en Docker y se desactiva el SDK de
 OpenTelemetry. Las pruebas unitarias están en el módulo que prueban. `boot` contiene las de repositorio, HTTP,
-contrato y arquitectura. Para ejecutar una sola prueba, indica su módulo con `-pl`. La última opción evita el error
-de los módulos que no la contienen.
+contrato y arquitectura, y la del filtro de datos personales en las trazas.
+
+Para ejecutar una sola prueba, indica su módulo con `-pl`. La última opción evita el error de los módulos que no la
+contienen.
 
 `clean verify` genera el informe conjunto en `boot/target/site/jacoco-aggregate` y exige un 80 % de cobertura de
 líneas por paquete de servicio.
@@ -140,7 +158,8 @@ una línea larga, ajústala manualmente y repite la comprobación. Ambos control
 
 ## Ejemplo de servicio Persona
 
-Las firmas del puerto de entrada `PersonaUseCase` ilustran las [reglas para tipos del servicio](AGENTS.md#tipos-del-servicio).
+Las firmas del puerto de entrada `PersonaUseCase` ilustran las
+[reglas para tipos del servicio](AGENTS.md#tipos-del-servicio).
 
 ```java
 PersonaDto registrar(RegistrarPersonaCommand command);
