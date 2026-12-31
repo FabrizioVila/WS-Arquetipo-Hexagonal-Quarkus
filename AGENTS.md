@@ -15,7 +15,7 @@ Compose y la configuración de observabilidad. Actualiza el README y adapta los 
   - `refactor` para reorganizar código conservando su comportamiento.
   - `docs` para documentación.
   - `test` para cambios exclusivos en pruebas.
-  - `build` para el POM, dependencias, el wrapper o el empaquetado.
+  - `build` para los POM, dependencias, el wrapper o el empaquetado.
   - `ci` para la automatización de integración y publicación.
   - `chore` para mantenimiento de herramientas y configuración del repositorio.
 - **Ámbito.** Usa un área reconocible, como `persona`, `openapi`, `flyway` u `observabilidad`. Por ejemplo,
@@ -103,7 +103,7 @@ adapter-in-rest
 ```
 
 Conserva la dirección de las dependencias: los adaptadores dependen de `application`, y `application`, de `domain`.
-Un adaptador no conoce a otro.
+Un adaptador no conoce a otro. `ArquitecturaTest` comprueba estas reglas.
 
 - `domain` contiene el modelo y sus reglas, sin frameworks. Solo admite Lombok, que no llega al ejecutable.
 - `application` concentra reglas de negocio, validaciones que también aplican a llamadas directas y límites
@@ -126,6 +126,15 @@ Un adaptador no conoce a otro.
 - Respeta `.editorconfig`. Usa UTF-8, LF, cuatro espacios en Java, dos en YAML y JSON y hasta 120 columnas.
   Para Java, aplica el formato con Spotless. Maven comprueba el formato y la longitud de línea en `verify`.
   Gestiona las versiones de las extensiones Quarkus mediante el BOM del proyecto.
+
+### Módulos Maven
+
+- Declara las versiones y la configuración común en el POM de la raíz, y en cada módulo, solo las dependencias que usa.
+  Las de persistencia van en `adapter-out-mariadb`.
+- Genera el índice con `jandex-maven-plugin` en todo módulo con beans o entidades. Sin él, Quarkus no los encuentra.
+- Configura MapStruct en los módulos con mapeadores. `boot` repite esa configuración y declara Lombok, porque
+  `quarkus:dev` recompila con ellas los cambios de todos los módulos. Mantenlas iguales.
+- Al añadir un módulo, decláralo también como dependencia directa de `boot`, para que entre en el informe de cobertura.
 
 ## Tipos del servicio
 
@@ -181,8 +190,12 @@ Usa verbos del negocio en español para los métodos, comandos y consultas.
   con `.\mvnw.cmd spotless:check checkstyle:check`. Corrige las líneas de más de 120 columnas que queden
   tras el formateo. Ambos controles se ejecutan en la fase `verify` sobre producción y pruebas.
 - Usa JUnit y Mockito para reglas de negocio. Usa `@QuarkusTest`, REST Assured y MariaDB con Dev Services
-  para verificar HTTP y persistencia, siempre en `boot`, que reúne todos los módulos. Nombra las clases con sufijo `Test` y los métodos en español,
+  para verificar HTTP y persistencia. Nombra las clases con sufijo `Test` y los métodos en español,
   como `obtener_personaInexistente_devuelve404`.
+- Ubica las pruebas unitarias en el módulo que prueban, y las que arrancan Quarkus, en `boot`, que reúne todos los
+  módulos: HTTP en `boot.rest`, persistencia en `boot.mariadb` y contratos en `boot.contrato`.
+- Comparte los datos de prueba entre módulos con un `test-jar` que incluya solo esas clases, como `PersonaDatos` en
+  `application` y `PersonaEntityDatos` en `adapter-out-mariadb`.
 - Mantén `ArquitecturaTest` y `ContratoOpenApiTest` como comprobaciones de capas y contratos. Para un cambio
   funcional, cubre el caso principal y los errores o regresiones que correspondan al cambio.
 - Antes de integrar cambios de código, API, migraciones o compilación, ejecuta `clean verify` con el wrapper

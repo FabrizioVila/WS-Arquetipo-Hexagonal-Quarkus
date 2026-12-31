@@ -80,6 +80,3 @@ docker-compose.override.yml
 # Claude Code (configuración personal)
 .claude/settings.local.json
 CLAUDE.local.md
-
-# Arranque local con rutas propias del equipo
-/dev-local.cmd
